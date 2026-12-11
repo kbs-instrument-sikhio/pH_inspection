@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>ตรวจเช็ค pH Transmitter ประจำวัน</title>
+<style>
+  :root{
+    --blue:#3b6fe0;
+    --blue-dark:#2c56b8;
+    --bg:#eef1f8;
+    --card:#ffffff;
+    --field:#f1f3f9;
+    --text:#1c2333;
+    --muted:#6b7385;
+    --ok:#1f9d55;
+    --bad:#d64545;
+    --border:#e3e7f1;
+    --brand:#14436e;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans Thai",sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    -webkit-tap-highlight-color:transparent;
+  }
+  #app{
+    max-width:480px;
+    margin:0 auto;
+    min-height:100vh;
+    background:var(--bg);
+    padding-bottom:88px;
+    position:relative;
+  }
+  header.topbar{
+    background:linear-gradient(135deg,#14436e,#1b568a);
+    color:#fff;
+    padding:16px 16px 20px;
+    border-radius:0 0 22px 22px;
+    position:sticky;
+    top:0;
+    z-index:5;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+  }
+  header.topbar .topbar-left{ display:flex; align-items:center; gap:10px; min-width:0; }
+  header.topbar .topbar-icon{
+    width:34px;height:34px;border-radius:10px;flex:none;
+    background:rgba(255,255,255,.16);
+    display:flex;align-items:center;justify-content:center;
+    font-size:17px;
+    overflow:hidden;
+  }
+  header.topbar .topbar-icon-img{ width:100%;height:100%;object-fit:cover;display:block; }
+  header.topbar h1{ font-size:15px; margin:0; font-weight:700; line-height:1.35; }
+  header.topbar h1 .sub{ display:block; font-size:11px; font-weight:600; opacity:.75; letter-spacing:.02em; }
+  header.topbar .btn-refresh-icon{
+    width:34px;height:34px;border-radius:10px;flex:none;
+    background:rgba(255,255,255,.16);
+    border:none;color:#fff;padding:0;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;
+  }
+  header.topbar .btn-refresh-icon svg{ width:18px;height:18px; }
+  header.topbar .btn-refresh-icon.spin svg{ animation:spin_ .7s linear; }
+  @keyframes spin_{ from{transform:rotate(0deg);} to{transform:rotate(360deg);} }
+  .setup-banner{
+    margin:12px 16px 0;
+    background:#fff4e0;
+    border:1px solid #f4d38c;
+    color:#8a5a00;
+    padding:10px 12px;
+    border-radius:10px;
+    font-size:12.5px;
+    line-height:1.5;
+  }
+  .setup-banner .btn-demo{
+    display:block; width:100%; margin-top:8px;
+    background:#fff; color:#8a5a00; border:1px solid #f4d38c;
+    font-size:12.5px; padding:9px 10px; border-radius:9px;
+  }
+  .demo-strip{
+    margin:12px 16px 0;
+    background:#eef2fe; border:1px solid #d6e0fb; color:var(--blue-dark);
+    padding:8px 12px; border-radius:10px; font-size:12px; font-weight:600; line-height:1.5;
+  }
+  main{ padding:14px 16px 8px; }
+  .view{ display:none; }
+  .view.active{ display:block; }
+
+  .card{
+    background:var(--card);
+    border-radius:14px;
+    padding:16px;
+    margin-bottom:14px;
+    box-shadow:0 1px 3px rgba(20,30,60,0.06);
+    border:1px solid var(--border);
+  }
+  .card h2{
+    font-size:14.5px;
+    margin:0 0 14px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    color:var(--text);
+  }
+  .card h2 .dot{
+    width:22px;height:22px;border-radius:7px;
+    background:#e7edff;color:var(--blue);
+    display:flex;align-items:center;justify-content:center;
+    font-size:12px;flex:none;
+  }
+  .card p.hint{ font-size:12px; color:var(--muted); margin:-8px 0 14px; line-height:1.5; }
+
+  label{ display:block; font-size:13px; font-weight:600; margin:0 0 6px; color:var(--text); }
+  label .req{ color:var(--bad); }
+  .field{ margin-bottom:14px; }
+  .field:last-child{ margin-bottom:0; }
+
+  select, input[type=text], input[type=number], input[type=date], textarea{
+    width:100%;
+    background:var(--field);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:11px 12px;
+    font-size:14.5px;
+    color:var(--text);
+    font-family:inherit;
+    appearance:none;
+    -webkit-appearance:none;
+  }
+  select:disabled, input:disabled{ opacity:.55; }
+  textarea{ resize:vertical; min-height:64px; }
+  select{
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'><path d='M1 1l6 6 6-6' stroke='%236b7385' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat:no-repeat;
+    background-position:right 12px center;
+    padding-right:32px;
+  }
+  input:focus, select:focus, textarea:focus{ outline:none; border-color:var(--blue); background:#fff; }
+  .hint-small{ font-size:11.5px; color:var(--muted); margin-top:5px; line-height:1.5; }
+
+  /* ===== หัวข้อตรวจ 3 รายการ: CLEANING / SENSOR / TRANSMITTER ===== */
+  .vc-item{
+    background:var(--field); border:1px solid var(--border);
+    border-radius:12px; padding:12px; margin-bottom:10px;
+    transition:background .15s, border-color .15s;
+  }
+  .vc-item.ok{ background:#eefaf2; border-color:#bfe6cc; }
+  .vc-item.bad{ background:#fdeceb; border-color:#f5cac6; }
+  .vc-head{ display:flex; align-items:flex-start; gap:10px; margin-bottom:10px; }
+  .vc-num{
+    width:24px;height:24px;border-radius:8px;flex:none;
+    background:#e7edff;color:var(--blue);
+    display:flex;align-items:center;justify-content:center;
+    font-size:12.5px;font-weight:800;
+  }
+  .vc-name{ font-size:14px; font-weight:800; letter-spacing:.03em; }
+  .vc-sub{ font-size:11.5px; color:var(--muted); font-weight:600; line-height:1.45; }
+  .abn-alert{
+    background:#fdeceb; border:1px solid #f5cac6; color:var(--bad);
+    border-radius:12px; padding:11px 12px; margin:0 0 14px;
+    font-size:13px; font-weight:700; line-height:1.5;
+  }
+  .seg{ display:flex; gap:8px; }
+  .seg button{
+    flex:1; padding:10px 8px; font-size:13.5px;
+    background:#fff; border:1px solid var(--border); color:var(--text);
+  }
+  .seg button.sel-ok{ background:var(--ok); border-color:var(--ok); color:#fff; }
+  .seg button.sel-bad{ background:var(--bad); border-color:var(--bad); color:#fff; }
+
+  .row2{ display:flex; gap:10px; }
+  .row2 .field{ flex:1; }
+
+  .btnbar{ display:flex; gap:10px; margin-top:4px; }
+  button{
+    font-family:inherit;
+    font-size:14.5px;
+    font-weight:700;
+    border-radius:11px;
+    padding:13px 14px;
+    border:none;
+    cursor:pointer;
+  }
+  .btn-cancel{ flex:1; background:var(--field); color:var(--text); border:1px solid var(--border); }
+  .btn-submit{ flex:2; background:var(--blue); color:#fff; }
+  .btn-submit:disabled{ opacity:.6; }
+  .btn-refresh{
+    background:none;border:1px solid var(--border);color:var(--blue);
+    font-size:12.5px;padding:7px 12px;border-radius:20px;font-weight:600;
+  }
+
+  .report-send-box{ margin-bottom:14px; }
+  .btn-report{
+    width:100%; background:var(--brand,#14436e); color:#fff; border:none;
+    font-size:13.5px; font-weight:700; border-radius:12px; padding:12px 14px;
+    cursor:pointer; font-family:inherit;
+  }
+  .btn-report:disabled{ opacity:.6; }
+
+  .status-msg{ margin-top:12px; padding:10px 12px; border-radius:10px; font-size:13px; display:none; line-height:1.5; }
+  .status-msg.ok{ display:block; background:#e7f7ec; color:var(--ok); }
+  .status-msg.err{ display:block; background:#fdeceb; color:var(--bad); }
+  .status-msg.loading{ display:block; background:#eef1f8; color:var(--muted); }
+
+  .badge{ font-size:11.5px; font-weight:700; padding:5px 10px; border-radius:20px; flex:none; }
+  .badge.done{ background:#e7f7ec; color:var(--ok); }
+  .badge.pending{ background:#fdeceb; color:var(--bad); }
+
+  /* ===== แถบวันที่ / การ์ดสรุป / ปุ่มกรองอาคาร-กะ / รายการเช็ค ===== */
+  .today-date-row{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    margin:14px 2px 12px;
+  }
+  .today-date-picker{
+    position:relative; display:flex; align-items:center; gap:6px;
+    font-size:13px; font-weight:600; color:var(--muted);
+    cursor:pointer;
+  }
+  .today-date-picker .chevron{ font-size:10px; color:var(--muted); }
+  .today-date-picker input[type=date]{
+    position:absolute; inset:0; width:100%; height:100%;
+    opacity:0; border:none; padding:0; margin:0; cursor:pointer;
+  }
+  .btn-today-jump{
+    flex:none; font-size:11.5px; font-weight:700; color:var(--blue);
+    background:#eef2fe; border:1px solid #d6e0fb; border-radius:20px;
+    padding:6px 11px; cursor:pointer; font-family:inherit;
+  }
+  .stat-row{ display:flex; gap:10px; margin-bottom:14px; }
+  .stat-box{
+    flex:1; min-width:0; border-radius:14px; padding:13px 14px;
+    display:flex; flex-direction:column; gap:8px;
+    border:1px solid var(--border); background:var(--card);
+  }
+  .stat-box .stat-top{ display:flex; align-items:center; gap:8px; }
+  .stat-box .stat-icon{
+    width:24px;height:24px;border-radius:8px;flex:none;
+    display:flex;align-items:center;justify-content:center;
+    font-size:13px; font-weight:800;
+  }
+  .stat-box.done .stat-icon{ background:#e7f7ec; color:var(--ok); }
+  .stat-box.pending .stat-icon{ background:#fdeceb; color:var(--bad); }
+  .stat-box .stat-label{ font-size:12.5px; color:var(--muted); font-weight:700; }
+  .stat-box .stat-value{ font-size:23px; font-weight:800; line-height:1; }
+  .stat-box.done .stat-value{ color:var(--ok); }
+  .stat-box.pending .stat-value{ color:var(--bad); }
+
+  .pill-row{
+    display:flex; gap:8px; overflow-x:auto; padding:1px 1px 3px;
+    margin-bottom:10px; -ms-overflow-style:none; scrollbar-width:none;
+  }
+  .pill-row::-webkit-scrollbar{ display:none; }
+  .pill{
+    flex:none; font-family:inherit; font-size:12.5px; font-weight:700;
+    padding:8px 14px; border-radius:20px;
+    background:var(--field); border:1px solid var(--border); color:var(--text);
+    white-space:nowrap; cursor:pointer;
+  }
+  .pill.active{ background:var(--brand,#14436e); border-color:var(--brand,#14436e); color:#fff; }
+
+  .check-card{
+    display:flex; align-items:center; gap:10px;
+    border-radius:14px; padding:12px 13px; margin-bottom:9px;
+    border:1px solid var(--border); background:var(--card);
+  }
+  .check-card.pending{ background:#fdeceb; border-color:#f5cac6; }
+  .check-card.clickable{ cursor:pointer; -webkit-tap-highlight-color:rgba(214,69,69,0.15); }
+  .check-card.clickable:active{ opacity:.8; }
+  .check-card .check-icon{
+    width:34px;height:34px;border-radius:10px;flex:none;
+    background:#fff; color:var(--bad); border:1px solid #f5cac6;
+    display:flex;align-items:center;justify-content:center;font-size:15px;
+  }
+  .check-card .check-meta{ flex:1; min-width:0; }
+  .check-card .check-name{ font-size:13.5px; font-weight:700; }
+  .check-card .check-sub{ font-size:12px; color:var(--muted); margin-top:2px; }
+  .check-card .check-sub.abn{ color:var(--bad); font-weight:700; }
+  .check-card .badge{ flex:none; }
+
+  /* การ์ด "ยังไม่มีข้อมูล" ในแท็บตรวจสอบ — พนักงานยังไม่ได้บันทึก ดูอย่างเดียว แตะไม่ได้ */
+  .check-card.none{ background:#f4f5f7; border-color:#e5e7eb; }
+  .check-card.none .check-name{ color:var(--muted); }
+  .badge.none{ background:#eceff3; color:#8b93a3; }
+
+  /* แถวข้อมูลแบบดูอย่างเดียว */
+  .ro-field{ padding:9px 0; border-bottom:1px solid var(--border); }
+  .ro-field:last-child{ border-bottom:none; }
+  .ro-field .ro-label{ font-size:11.5px; color:var(--muted); font-weight:600; margin-bottom:2px; }
+  .ro-field .ro-value{ font-size:14px; color:var(--text); font-weight:600; white-space:pre-wrap; word-break:break-word; }
+  .ro-field .ro-value.ok{ color:var(--ok); }
+  .ro-field .ro-value.bad{ color:var(--bad); }
+
+  .empty-state{ text-align:center; color:var(--muted); font-size:13px; padding:30px 10px; line-height:1.6; }
+
+  nav.bottomnav{
+    position:fixed; bottom:0; left:50%; transform:translateX(-50%);
+    width:100%; max-width:480px;
+    background:var(--card); border-top:1px solid var(--border);
+    display:flex; padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+    z-index:10;
+  }
+  nav.bottomnav button{
+    flex:1; background:none; border:none; padding:8px 4px;
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+    color:var(--muted); font-size:11.5px; font-weight:600; border-radius:10px;
+  }
+  nav.bottomnav button svg{ width:21px; height:21px; }
+  nav.bottomnav button.active{ color:var(--blue); background:#eef2fe; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-icon"><img src="data:image/jpeg;base64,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" alt="โลโก้แผนก" class="topbar-icon-img"></span>
+      <h1>ระบบตรวจเช็ค pH Transmitter<span class="sub">ประจำวัน · DAILY INSPECTION · F-INS-16</span></h1>
+    </div>
+    <button type="button" class="btn-refresh-icon" id="btnRefreshTop" onclick="refreshCurrentView()" aria-label="รีเฟรช">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    </button>
+  </header>
+  <div id="setupBanner" class="setup-banner" style="display:none;">
+    ⚠️ ยังไม่ได้ตั้งค่า Web App URL ของ Google Sheet — เปิดไฟล์นี้ด้วยโปรแกรมแก้ไขข้อความ แล้วแก้ค่า <code>webAppUrl</code> และ <code>token</code> ในส่วน CONFIG ด้านบนของไฟล์ (ดูวิธีทำในคู่มือติดตั้ง.md)
+    <button type="button" class="btn-demo" onclick="startDemo()">ลองใช้ด้วยข้อมูลจำลอง (ไม่บันทึกจริง)</button>
+  </div>
+  <div id="demoStrip" class="demo-strip" style="display:none;">
+    🧪 โหมดทดลอง — ใช้ข้อมูลจำลอง ไม่ได้บันทึกลง Google Sheet จริง (รีเฟรชหน้าเว็บเพื่อออกจากโหมดนี้)
+  </div>
+
+  <main>
+
+    <!-- ===== TODAY VIEW ===== -->
+    <section id="view-today" class="view active">
+
+      <div id="todayListWrap">
+        <div class="today-date-row">
+          <div class="today-date-picker">
+            <span id="todayDateText">📅 วันที่: ...</span>
+            <span class="chevron">▾</span>
+            <input type="date" id="todayDateInput" onchange="onTodayDateChange()">
+          </div>
+          <button type="button" class="btn-today-jump" id="btnJumpToday" style="display:none;" onclick="jumpToToday()">กลับไปวันนี้</button>
+        </div>
+
+        <div class="stat-row">
+          <div class="stat-box done">
+            <div class="stat-top"><span class="stat-icon">✓</span><span class="stat-label">ตรวจเช็คแล้ว</span></div>
+            <div class="stat-value" id="statDoneValue">0/0</div>
+          </div>
+          <div class="stat-box pending">
+            <div class="stat-top"><span class="stat-icon">!</span><span class="stat-label">คงเหลือ</span></div>
+            <div class="stat-value" id="statPendingValue">0</div>
+          </div>
+        </div>
+
+        <div class="pill-row" id="buildingPills"></div>
+        <div class="pill-row" id="shiftPills"></div>
+
+        <div class="hint-small" style="margin:0 2px 10px;">แตะรายการ "ยังไม่ตรวจ" เพื่อไปกรอกข้อมูล หรือแตะรายการ "ตรวจเช็คแล้ว" เพื่อดูข้อมูลที่บันทึกไว้ (ดูอย่างเดียว)</div>
+
+        <div id="todayContent"><div class="empty-state">กำลังโหลด...</div></div>
+      </div>
+
+      <div id="todayDetailWrap" style="display:none;">
+        <button type="button" class="btn-refresh" style="margin-bottom:12px;" onclick="closeTodayDetail()">← กลับไปหน้ารายการ</button>
+        <div class="card">
+          <h2><span class="dot">📋</span> ข้อมูลที่บันทึกไว้ (ดูอย่างเดียว แก้ไขไม่ได้)</h2>
+          <div id="todayDetailGrid"></div>
+          <div class="field" id="todayPhotoWrap" style="margin-top:12px;"></div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ===== FORM VIEW ===== -->
+    <section id="view-form" class="view">
+      <div class="card">
+        <h2><span class="dot">📋</span> ข้อมูลการตรวจ</h2>
+
+        <div class="field">
+          <label>เลือกพื้นที่ / อาคาร <span class="req">*</span></label>
+          <select id="fBuilding" onchange="onBuildingChange()">
+            <option value="">เลือกพื้นที่หรืออาคารก่อน</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>ชื่อ pH Transmitter / จุดติดตั้ง (Location) <span class="req">*</span></label>
+          <select id="fTag" disabled onchange="onTagChange()">
+            <option value="">เลือกอาคารก่อน</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>S/N ของ pH Transmitter <span class="req">*</span></label>
+          <input type="text" id="fSerial" placeholder="เช่น PH-2024-0012">
+          <div class="hint-small">ดึงข้อมูลอัตโนมัติจากแท็บรายชื่อ pH Transmitter เมื่อเลือกชื่อด้านบน (แก้ไขเองได้ถ้าจำเป็น)</div>
+        </div>
+
+        <div class="field">
+          <label>วันที่ตรวจ <span class="req">*</span></label>
+          <input type="date" id="fDate">
+          <div class="hint-small">วันที่ที่บันทึกจะถูกส่งไปยัง Google Sheet</div>
+        </div>
+
+        <div class="field">
+          <label>กะการทำงาน <span class="req">*</span></label>
+          <select id="fShift"></select>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span class="dot">✓</span> ผลการตรวจเช็ค (F-INS-16)</h2>
+        <p class="hint">ทำตามขั้นตอนทั้ง 3 รายการ แล้วเลือก "ปกติ" หรือ "ไม่ปกติ" ให้ครบ — ถ้ามีรายการใดไม่ปกติ ให้แจ้งหัวหน้ากะทันที และระบุรายละเอียดในหมายเหตุ</p>
+
+        <div id="vcList"></div>
+        <div id="abnAlert" class="abn-alert" style="display:none;">⚠ พบความผิดปกติ — ให้แจ้งหัวหน้ากะทันที แล้วระบุอาการในหมายเหตุ</div>
+
+        <div class="field" style="margin-top:4px;">
+          <label>SIGNATURE / ชื่อผู้ตรวจเช็ค <span class="req">*</span></label>
+          <input type="text" id="fSignature" placeholder="พิมพ์ชื่อผู้ตรวจเช็ค">
+        </div>
+
+        <div class="field">
+          <label id="remarksLabel">หมายเหตุ / REMARKS</label>
+          <textarea id="fRemarks" placeholder="ระบุความผิดปกติหรือรายละเอียดเพิ่มเติม"></textarea>
+        </div>
+
+        <div class="field">
+          <label>แนบรูปถ่ายหน้างาน <span class="req">*</span></label>
+          <div class="hint-small" style="margin-bottom:8px;">ต้องถ่ายรูปสดผ่านกล้องตอนนี้เท่านั้น เลือกรูปเก่าจากคลังภาพไม่ได้</div>
+          <video id="cameraVideo" autoplay playsinline muted style="display:none; width:100%; border-radius:10px; background:#000; margin-bottom:8px;"></video>
+          <canvas id="cameraCanvas" style="display:none;"></canvas>
+          <img id="photoPreview" alt="รูปถ่ายหน้างาน" style="display:none; width:100%; border-radius:10px; margin-bottom:8px;">
+          <div class="btnbar">
+            <button type="button" class="btn-cancel" id="btnOpenCamera" onclick="openCamera()">📷 เปิดกล้องถ่ายรูป</button>
+            <button type="button" class="btn-submit" id="btnCapture" style="display:none;" onclick="capturePhoto()">ถ่ายภาพ</button>
+          </div>
+          <button type="button" class="btn-refresh" id="btnRetake" style="display:none; margin-top:8px; width:100%; border-radius:10px; padding:10px;" onclick="retakePhoto()">ถ่ายใหม่</button>
+          <div id="cameraError" class="status-msg err" style="display:none; margin-top:8px;"></div>
+        </div>
+
+        <div id="statusMsg" class="status-msg"></div>
+
+        <div class="btnbar" style="margin-top:14px;">
+          <button class="btn-cancel" onclick="resetForm()">ยกเลิก</button>
+          <button class="btn-submit" id="submitBtn" onclick="submitForm()">บันทึกลง Google Sheet</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== VERIFY VIEW — หัวหน้าชุดตรวจทานผลที่พนักงานบันทึกมา ===== -->
+    <section id="view-verify" class="view">
+
+      <div id="verifyListWrap">
+        <div class="today-date-row">
+          <div class="today-date-picker">
+            <span id="verifyDateText">📅 วันที่: ...</span>
+            <span class="chevron">▾</span>
+            <input type="date" id="verifyDateInput" onchange="onVerifyDateChange()">
+          </div>
+          <button type="button" class="btn-today-jump" id="btnVerifyJumpToday" style="display:none;" onclick="verifyJumpToday()">กลับไปวันนี้</button>
+        </div>
+
+        <div class="stat-row">
+          <div class="stat-box done">
+            <div class="stat-top"><span class="stat-icon">✓</span><span class="stat-label">ตรวจสอบแล้ว</span></div>
+            <div class="stat-value" id="verifyStatDoneValue">0/0</div>
+          </div>
+          <div class="stat-box pending">
+            <div class="stat-top"><span class="stat-icon">!</span><span class="stat-label">รอตรวจสอบ</span></div>
+            <div class="stat-value" id="verifyStatPendingValue">0</div>
+          </div>
+        </div>
+
+        <div class="pill-row" id="verifyBuildingPills"></div>
+        <div class="pill-row" id="verifyShiftPills"></div>
+
+        <!-- ส่งรายงานประจำเดือน (Excel ตามแบบฟอร์ม F-INS-16) ทางอีเมล — แยกชีตละเครื่อง เฉพาะรายการที่หัวหน้าชุดยืนยันแล้ว -->
+        <div class="report-send-box">
+          <button type="button" class="btn-report" id="btnSendMonthlyReport" onclick="sendMonthlyReport()">📧 ส่งรายงานประจำเดือน F-INS-16 (Excel)</button>
+          <div id="reportStatusMsg" class="status-msg"></div>
+        </div>
+
+        <div class="hint-small" style="margin:0 2px 10px;">แตะรายการที่ "รอตรวจสอบ" เพื่อดูผลตรวจของพนักงานแล้วยืนยัน หรือแตะรายการ "ตรวจสอบแล้ว" เพื่อดูข้อมูลย้อนหลัง (ดูอย่างเดียว)</div>
+
+        <div id="verifyContent"><div class="empty-state">กำลังโหลด...</div></div>
+      </div>
+
+      <div id="verifyDetailWrap" style="display:none;">
+        <button type="button" class="btn-refresh" style="margin-bottom:12px;" onclick="closeVerifyDetail()">← กลับไปหน้ารายการ</button>
+
+        <div class="card">
+          <h2><span class="dot">📋</span> ข้อมูลที่พนักงานบันทึกไว้ (ดูอย่างเดียว แก้ไขไม่ได้)</h2>
+          <div id="verifyDetailGrid"></div>
+          <div class="field" id="verifyPhotoWrap" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="card">
+          <h2 id="verifyConfirmCardTitle"><span class="dot">✓</span> ยืนยันการตรวจสอบของหัวหน้าชุด</h2>
+          <div id="verifyReadonlyInfo" style="display:none;"></div>
+          <div id="verifyEditWrap">
+            <div class="field">
+              <label>ชื่อหัวหน้าชุดผู้ตรวจสอบ <span class="req">*</span></label>
+              <input type="text" id="verifierName" placeholder="พิมพ์ชื่อผู้ตรวจสอบ">
+            </div>
+            <div id="verifyStatusMsg" class="status-msg"></div>
+          </div>
+          <div class="btnbar" style="margin-top:14px;">
+            <button class="btn-cancel" id="verifyCancelBtn" onclick="closeVerifyDetail()">ยกเลิก</button>
+            <button class="btn-submit" id="verifyConfirmBtn" onclick="submitVerify()">ยืนยันการตรวจสอบ</button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <nav class="bottomnav">
+    <button id="nav-today" class="active" onclick="showView('today')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/><path d="M8.5 14.5l2 2 4-4"/></svg>
+      วันนี้
+    </button>
+    <button id="nav-form" onclick="showView('form')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
+      กรอกข้อมูล
+    </button>
+    <button id="nav-verify" onclick="showView('verify')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+      ตรวจสอบ
+    </button>
+  </nav>
+
+</div>
+
+<script>
+/* ======================================================================
+   CONFIG — แก้ค่าตรงนี้ให้ตรงกับของจริงก่อนใช้งาน
+   1) webAppUrl: URL ของ Google Apps Script Web App ที่ลงท้ายด้วย /exec (ดูคู่มือติดตั้ง.md)
+   2) token: ต้องตรงกับค่า TOKEN ใน Code.gs ทุกตัวอักษร
+   3) shifts: รายชื่อกะการทำงาน (ใส่ช่วงเวลาแบบ "HH.MM - HH.MM" ไว้ในชื่อ แอปจะเลือกกะปัจจุบันให้อัตโนมัติ)
+   หมายเหตุ: รายชื่อพื้นที่/อาคาร, ชื่อ pH Transmitter และ S/N ไม่ได้ตั้งค่าที่นี่ —
+   แอปดึงข้อมูลสดจากแท็บ "รายชื่อ pH Transmitter" ใน Google Sheet ผ่าน Code.gs ทุกครั้งที่เปิดแอป
+   ====================================================================== */
+const CONFIG = {
+  webAppUrl: 'https://script.google.com/macros/s/AKfycbxTiohQ4-gHtAXDHM2mWd3QWfZP86YkWo8ATwwgnvkBODHlOjNxN1Ko9uWpo_uGEJ92ZQ/exec', // เช่น https://script.google.com/macros/s/xxxxx/exec
+  token: 'hzLWpRMicCtKMYWT4lV3Tdbb', // ต้องตรงกับ TOKEN ใน Code.gs
+  shifts: ['กะที่ 1 (08.00 - 20.00 น.)', 'กะที่ 2 (20.00 - 08.00 น.)']
+};
+
+/* หัวข้อตรวจตามแบบฟอร์ม F-INS-16 — key ต้องตรงกับ CHECK_ITEMS ใน Code.gs และค่า ปกติ/ไม่ปกติ ต้องตรงกับที่ Code.gs ตรวจ */
+const CHECK_ITEMS = [
+  { key: 'cleaning',    name: 'CLEANING',    desc: 'ทำความสะอาด SENSOR ด้วยน้ำสะอาด' },
+  { key: 'sensor',      name: 'SENSOR',      desc: 'สภาพภายนอกของ SENSOR และสายสัญญาณ — ชำรุด แตก ร้าว ขาด หรือไม่' },
+  { key: 'transmitter', name: 'TRANSMITTER', desc: 'สภาพภายนอกของ TRANSMITTER — ยังอ่านค่าได้หรือไม่' }
+];
+const VAL_OK = 'ปกติ';
+const VAL_BAD = 'ไม่ปกติ';
+
+function isConfigured(){
+  return !!CONFIG.webAppUrl && CONFIG.webAppUrl.indexOf('https://') === 0;
+}
+function isReady(){ return DEMO.on || isConfigured(); }
+
+function todayStr(){
+  const d = new Date();
+  const tz = d.getTimezoneOffset() * 60000;
+  return new Date(d - tz).toISOString().slice(0,10);
+}
+
+const THAI_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const THAI_WEEKDAYS = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+function formatThaiDate(dstr){
+  const d = new Date(dstr + 'T00:00:00');
+  if (isNaN(d.getTime())) return dstr;
+  return d.getDate() + ' ' + THAI_MONTHS[d.getMonth()] + ' ' + d.getFullYear() + ' (' + THAI_WEEKDAYS[d.getDay()] + ')';
+}
+
+// เดากะปัจจุบันจากช่วงเวลา "HH.MM - HH.MM" ในชื่อกะ (รองรับกะข้ามคืน)
+function detectCurrentShift(){
+  const now = new Date();
+  const mins = now.getHours() * 60 + now.getMinutes();
+  for (const s of CONFIG.shifts) {
+    const m = /(\d{1,2})[.:](\d{2})\s*-\s*(\d{1,2})[.:](\d{2})/.exec(s);
+    if (!m) continue;
+    const start = (+m[1]) * 60 + (+m[2]);
+    const end = (+m[3]) * 60 + (+m[4]);
+    if (start <= end) { if (mins >= start && mins < end) return s; }
+    else { if (mins >= start || mins < end) return s; }
+  }
+  return CONFIG.shifts[0] || '';
+}
+
+function escapeHtml_(str){
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+function keyOf_(building, tagName, shift){
+  return String(building).trim() + '|' + String(tagName).trim() + '|' + String(shift).trim();
+}
+function hasAbnormal_(row){
+  return CHECK_ITEMS.some(it => row[it.key] && row[it.key] !== VAL_OK);
+}
+
+/* ======================================================================
+   การเชื่อมต่อ Google Apps Script (และโหมดทดลองที่ใช้ข้อมูลจำลอง)
+   ====================================================================== */
+const DEMO = { on: false, master: [], rows: [], nextRow: 2, lastReportAt: 0 };
+
+async function apiGet(params){
+  if (DEMO.on) return demoApi_('GET', params);
+  const url = new URL(CONFIG.webAppUrl);
+  url.searchParams.set('token', CONFIG.token);
+  Object.keys(params || {}).forEach(k => url.searchParams.set(k, params[k]));
+  url.searchParams.set('_', Date.now()); // กันเบราว์เซอร์/Google แคชผลลัพธ์เก่า
+  const res = await fetch(url.toString(), { cache: 'no-store' });
+  return res.json();
+}
+
+async function apiPost(body){
+  if (DEMO.on) return demoApi_('POST', body);
+  const res = await fetch(CONFIG.webAppUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // text/plain เลี่ยง CORS preflight ของ Apps Script
+    body: JSON.stringify(Object.assign({ token: CONFIG.token }, body))
+  });
+  return res.json();
+}
+
+function startDemo(){
+  DEMO.on = true;
+  const t = todayStr();
+  const s1 = CONFIG.shifts[0] || '', s2 = CONFIG.shifts[1] || s1;
+  DEMO.master = [
+    { building: 'อาคาร A', tagName: 'pH-A01 ถังน้ำดิบ', serial: 'SN-DEMO-0001' },
+    { building: 'อาคาร A', tagName: 'pH-A02 ถังผสมปูนขาว', serial: 'SN-DEMO-0002' },
+    { building: 'อาคาร B', tagName: 'pH-B01 บ่อบำบัดน้ำเสีย', serial: 'SN-DEMO-0003' },
+    { building: 'อาคาร B', tagName: 'pH-B02 หม้อต้มไอน้ำ', serial: 'SN-DEMO-0004' }
+  ];
+  DEMO.rows = [
+    { rowIndex: 2, date: t, shift: s1, building: 'อาคาร A', tagName: 'pH-A01 ถังน้ำดิบ', serial: 'SN-DEMO-0001',
+      cleaning: VAL_OK, sensor: VAL_OK, transmitter: VAL_OK, signature: 'สมชาย (ตัวอย่าง)', remarks: '', photoUrl: '',
+      verifiedBy: 'หัวหน้าชุด (ตัวอย่าง)', verifiedAt: Date.now() - 3600000 },
+    { rowIndex: 3, date: t, shift: s2, building: 'อาคาร B', tagName: 'pH-B01 บ่อบำบัดน้ำเสีย', serial: 'SN-DEMO-0003',
+      cleaning: VAL_OK, sensor: VAL_BAD, transmitter: VAL_OK, signature: 'สมหญิง (ตัวอย่าง)', remarks: 'สายสัญญาณ SENSOR ฉนวนแตก แจ้งหัวหน้ากะแล้ว', photoUrl: '',
+      verifiedBy: '', verifiedAt: '' }
+  ];
+  DEMO.nextRow = 4;
+  document.getElementById('setupBanner').style.display = 'none';
+  document.getElementById('demoStrip').style.display = 'block';
+  loadMasterData();
+  loadToday();
+}
+
+function demoApi_(method, p){
+  return new Promise(resolve => setTimeout(() => {
+    const clone = o => JSON.parse(JSON.stringify(o));
+    if (method === 'GET') {
+      if (p.mode === 'master') return resolve({ result: 'success', items: clone(DEMO.master) });
+      if (p.mode === 'reportStatus') return resolve({ result: 'success', status: DEMO.lastReportAt ? { state: 'sent', at: DEMO.lastReportAt } : null });
+      return resolve({ result: 'success', rows: clone(DEMO.rows.filter(r => r.date === p.date)) });
+    }
+    if (p.mode === 'verify') {
+      const r = DEMO.rows.find(x => x.rowIndex === p.rowIndex);
+      if (!r) return resolve({ result: 'error', message: 'ไม่พบรายการ' });
+      if (r.verifiedBy) return resolve({ result: 'error', message: 'รายการนี้ยืนยันไปแล้วโดย ' + r.verifiedBy });
+      r.verifiedBy = p.verifiedBy; r.verifiedAt = Date.now();
+      return resolve({ result: 'success' });
+    }
+    if (p.mode === 'sendMonthlyReport') {
+      DEMO.lastReportAt = Date.now();
+      return resolve({ result: 'success' });
+    }
+    if (DEMO.rows.some(r => r.date === p.date && keyOf_(r.building, r.tagName, r.shift) === keyOf_(p.building, p.tagName, p.shift))) {
+      return resolve({ result: 'error', message: 'pH Transmitter นี้ในวัน/กะนี้ บันทึกไปแล้ว' });
+    }
+    const row = { rowIndex: DEMO.nextRow++, date: p.date, shift: p.shift, building: p.building, tagName: p.tagName,
+      serial: p.serial, signature: p.signature, remarks: p.remarks, photoUrl: p.photo || '', verifiedBy: '', verifiedAt: '' };
+    CHECK_ITEMS.forEach(it => { row[it.key] = p[it.key]; });
+    DEMO.rows.push(row);
+    resolve({ result: 'success' });
+  }, 350));
+}
+
+/* ======================================================================
+   ข้อมูลต้นแบบ (พื้นที่/อาคาร, ชื่อ pH Transmitter, S/N)
+   MASTER.byBuilding: { 'อาคาร A': [{tagName, serial}, ...] }
+   ====================================================================== */
+let MASTER = { list: [], byBuilding: {} };
+
+async function fetchMasterData(){
+  if (!isReady()) return false;
+  try {
+    const data = await apiGet({ mode: 'master' });
+    if (data.result !== 'success') return false;
+    MASTER.list = data.items || [];
+    MASTER.byBuilding = {};
+    MASTER.list.forEach(item => {
+      if (!item.building || !item.tagName) return;
+      if (!MASTER.byBuilding[item.building]) MASTER.byBuilding[item.building] = [];
+      MASTER.byBuilding[item.building].push({ tagName: item.tagName, serial: item.serial || '' });
+    });
+    return true;
+  } catch (err) {
+    return false;
+  }
+}
+
+function renderBuildingOptions(selectEl, placeholderText, keepValue){
+  const prevValue = keepValue ? selectEl.value : '';
+  selectEl.innerHTML = '';
+  const ph = document.createElement('option');
+  ph.value = ''; ph.textContent = placeholderText;
+  selectEl.appendChild(ph);
+  Object.keys(MASTER.byBuilding).forEach(b => {
+    const opt = document.createElement('option');
+    opt.value = b; opt.textContent = b;
+    selectEl.appendChild(opt);
+  });
+  if (prevValue && MASTER.byBuilding[prevValue]) selectEl.value = prevValue;
+}
+
+async function loadMasterData(){
+  const buildingSel = document.getElementById('fBuilding');
+  if (!isReady()) {
+    buildingSel.innerHTML = '<option value="">ยังไม่ได้ตั้งค่า Web App URL</option>';
+    return;
+  }
+  buildingSel.innerHTML = '<option value="">กำลังโหลดรายชื่อ...</option>';
+  const ok = await fetchMasterData();
+  if (!ok) {
+    buildingSel.innerHTML = '<option value="">โหลดรายชื่อ pH Transmitter ไม่สำเร็จ — ลองรีเฟรชหน้า</option>';
+    return;
+  }
+  renderBuildingOptions(buildingSel, 'เลือกพื้นที่หรืออาคารก่อน', true);
+}
+
+/* ======================================================================
+   Visual check 3 หัวข้อ
+   ====================================================================== */
+let vcState = {}; // { cleaning: 'ปกติ' | 'ไม่ปกติ' | '' }
+
+function renderVcList(){
+  document.getElementById('vcList').innerHTML = CHECK_ITEMS.map((it, i) =>
+    '<div class="vc-item" id="vc-' + it.key + '">' +
+      '<div class="vc-head"><span class="vc-num">' + (i + 1) + '</span>' +
+      '<div><div class="vc-name">' + escapeHtml_(it.name) + '</div><div class="vc-sub">' + escapeHtml_(it.desc) + '</div></div></div>' +
+      '<div class="seg">' +
+        '<button type="button" data-key="' + it.key + '" data-val="' + VAL_OK + '">✓ ปกติ</button>' +
+        '<button type="button" data-key="' + it.key + '" data-val="' + VAL_BAD + '">✕ ไม่ปกติ</button>' +
+      '</div>' +
+    '</div>'
+  ).join('');
+}
+
+function setVc(key, val){
+  vcState[key] = val;
+  const box = document.getElementById('vc-' + key);
+  box.classList.toggle('ok', val === VAL_OK);
+  box.classList.toggle('bad', val === VAL_BAD);
+  box.querySelectorAll('.seg button').forEach(b => {
+    b.classList.toggle('sel-ok', val === VAL_OK && b.dataset.val === VAL_OK);
+    b.classList.toggle('sel-bad', val === VAL_BAD && b.dataset.val === VAL_BAD);
+  });
+  updateRemarksLabel();
+}
+
+function resetVc(){
+  CHECK_ITEMS.forEach(it => setVc(it.key, ''));
+}
+
+function anyVcBad_(){ return CHECK_ITEMS.some(it => vcState[it.key] === VAL_BAD); }
+
+function updateRemarksLabel(){
+  const bad = anyVcBad_();
+  document.getElementById('remarksLabel').innerHTML =
+    bad ? 'หมายเหตุ / REMARKS <span class="req">*</span>' : 'หมายเหตุ / REMARKS';
+  document.getElementById('abnAlert').style.display = bad ? '' : 'none';
+}
+
+/* ======================================================================
+   init
+   ====================================================================== */
+let uiState = { building: '', shift: '' };
+let todayRowsCache = null;
+let selectedDate = todayStr();
+
+document.addEventListener('DOMContentLoaded', () => {
+  renderVcList();
+  document.getElementById('vcList').addEventListener('click', function (e) {
+    const btn = e.target.closest('.seg button'); if (!btn) return;
+    setVc(btn.dataset.key, btn.dataset.val);
+    if (document.getElementById('statusMsg').classList.contains('err')) setStatus(null, '');
+  });
+
+  const shiftSel = document.getElementById('fShift');
+  CONFIG.shifts.forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s; opt.textContent = s;
+    shiftSel.appendChild(opt);
+  });
+
+  document.getElementById('fDate').value = todayStr();
+  updateTodayDateLabel();
+  resetVc();
+  uiState.shift = detectCurrentShift();
+
+  if (!isConfigured()) {
+    if (/[?&]demo=1\b/.test(location.search)) { startDemo(); }
+    else {
+      document.getElementById('setupBanner').style.display = 'block';
+      loadMasterData();
+      loadToday();
+    }
+  } else {
+    loadMasterData();
+    loadToday();
+  }
+
+  document.getElementById('todayContent').addEventListener('click', function (e) {
+    const item = e.target.closest('.check-card.clickable');
+    if (!item) return;
+    if (item.classList.contains('pending')) {
+      goToForm(item.dataset.building, item.dataset.tag, item.dataset.serial, item.dataset.shift);
+    } else if (item.classList.contains('done')) {
+      openTodayDetail(item.dataset.rowindex);
+    }
+  });
+  document.getElementById('buildingPills').addEventListener('click', function (e) {
+    const btn = e.target.closest('.pill'); if (!btn) return;
+    uiState.building = btn.dataset.building || '';
+    renderTodayList();
+  });
+  document.getElementById('shiftPills').addEventListener('click', function (e) {
+    const btn = e.target.closest('.pill'); if (!btn) return;
+    uiState.shift = btn.dataset.shift || '';
+    renderTodayList();
+  });
+
+  document.getElementById('verifyContent').addEventListener('click', function (e) {
+    const item = e.target.closest('.check-card.clickable');
+    if (!item) return;
+    openVerifyDetail(item.dataset.rowindex);
+  });
+  document.getElementById('verifyBuildingPills').addEventListener('click', function (e) {
+    const btn = e.target.closest('.pill'); if (!btn) return;
+    verifyState.building = btn.dataset.building || '';
+    renderVerifyList();
+  });
+  document.getElementById('verifyShiftPills').addEventListener('click', function (e) {
+    const btn = e.target.closest('.pill'); if (!btn) return;
+    verifyState.shift = btn.dataset.shift || '';
+    renderVerifyList();
+  });
+});
+
+/* ======================================================================
+   แท็บ "วันนี้"
+   ====================================================================== */
+function updateTodayDateLabel(){
+  document.getElementById('todayDateText').textContent = '📅 วันที่: ' + formatThaiDate(selectedDate);
+  const input = document.getElementById('todayDateInput');
+  input.max = todayStr();
+  input.value = selectedDate;
+  document.getElementById('btnJumpToday').style.display = (selectedDate === todayStr()) ? 'none' : '';
+}
+function onTodayDateChange(){
+  const val = document.getElementById('todayDateInput').value;
+  selectedDate = val || todayStr();
+  updateTodayDateLabel();
+  loadToday();
+}
+function jumpToToday(){
+  selectedDate = todayStr();
+  updateTodayDateLabel();
+  loadToday();
+}
+
+// นับ "ตรวจแล้ว/ทั้งหมด" รวมทุกกะ ทุกอาคาร (ไม่ขึ้นกับตัวกรองที่เลือก) — total = จำนวน pH Transmitter x จำนวนกะ
+function computeStatsCombined(){
+  const doneSet = new Set((todayRowsCache || []).map(r => keyOf_(r.building, r.tagName, r.shift)));
+  let total = 0, done = 0;
+  Object.keys(MASTER.byBuilding).forEach(b => {
+    MASTER.byBuilding[b].forEach(u => {
+      CONFIG.shifts.forEach(shift => {
+        total++;
+        if (doneSet.has(keyOf_(b, u.tagName, shift))) done++;
+      });
+    });
+  });
+  return { total, done };
+}
+
+function renderPills_(wrapId, state){
+  const wrap = document.getElementById(wrapId);
+  let html = '<button type="button" class="pill' + (state.building === '' ? ' active' : '') + '" data-building="">ทั้งหมด</button>';
+  Object.keys(MASTER.byBuilding).forEach(b => {
+    html += '<button type="button" class="pill' + (state.building === b ? ' active' : '') + '" data-building="' + escapeHtml_(b) + '">' + escapeHtml_(b) + '</button>';
+  });
+  wrap.innerHTML = html;
+}
+function renderShiftPills_(wrapId, state){
+  const wrap = document.getElementById(wrapId);
+  wrap.innerHTML = CONFIG.shifts.map(s =>
+    '<button type="button" class="pill' + (state.shift === s ? ' active' : '') + '" data-shift="' + escapeHtml_(s) + '">' + escapeHtml_(s) + '</button>'
+  ).join('');
+}
+
+function renderTodayList(){
+  renderPills_('buildingPills', uiState);
+  renderShiftPills_('shiftPills', uiState);
+
+  const container = document.getElementById('todayContent');
+  if (!todayRowsCache) return;
+
+  const shift = uiState.shift || CONFIG.shifts[0] || '';
+  const stats = computeStatsCombined();
+  document.getElementById('statDoneValue').textContent = stats.done + '/' + stats.total;
+  document.getElementById('statPendingValue').textContent = String(stats.total - stats.done);
+
+  const rowMap = {};
+  todayRowsCache.forEach(r => { rowMap[keyOf_(r.building, r.tagName, r.shift)] = r; });
+  const buildingsToShow = uiState.building ? [uiState.building] : Object.keys(MASTER.byBuilding);
+  const showBuildingTag = !uiState.building;
+
+  let html = '';
+  buildingsToShow.forEach(b => {
+    (MASTER.byBuilding[b] || []).forEach(u => {
+      const row = rowMap[keyOf_(b, u.tagName, shift)];
+      if (row) {
+        const abn = hasAbnormal_(row) ? '<div class="check-sub abn">⚠ พบความผิดปกติ</div>' : '';
+        html += '<div class="check-card done clickable" data-rowindex="' + row.rowIndex + '"><div class="check-meta"><div class="check-name">' + escapeHtml_(u.tagName) + '</div>' +
+          '<div class="check-sub">' + (showBuildingTag ? escapeHtml_(b) + ' • ' : '') + escapeHtml_(shift) + '</div>' + abn + '</div>' +
+          '<span class="badge done">✓ ตรวจเช็คแล้ว</span></div>';
+      } else {
+        const attrs = ' data-building="' + escapeHtml_(b) + '"' +
+          ' data-tag="' + escapeHtml_(u.tagName) + '"' +
+          ' data-serial="' + escapeHtml_(u.serial || '') + '"' +
+          ' data-shift="' + escapeHtml_(shift) + '"';
+        html += '<div class="check-card pending clickable"' + attrs + '>' +
+          '<div class="check-icon">🧪</div>' +
+          '<div class="check-meta"><div class="check-name">' + escapeHtml_(u.tagName) + '</div>' +
+          (showBuildingTag ? '<div class="check-sub">' + escapeHtml_(b) + '</div>' : '') +
+          '</div><span class="badge pending">⚠ ยังไม่ตรวจ</span></div>';
+      }
+    });
+  });
+  container.innerHTML = html || '<div class="empty-state">ยังไม่มีรายชื่อ pH Transmitter ในชีต (หรืออาคารที่เลือกไม่มี pH Transmitter)</div>';
+}
+
+// แถวข้อมูลดูอย่างเดียว ใช้ร่วมกันทั้งแท็บ "วันนี้" และ "ตรวจสอบ"
+function detailFieldsHtml_(row, signatureLabel){
+  const fields = [
+    ['พื้นที่/อาคาร', row.building],
+    ['ชื่อ pH Transmitter / จุดติดตั้ง', row.tagName],
+    ['S/N ของ pH Transmitter', row.serial || '-'],
+    ['วันที่ตรวจ', formatThaiDate(row.date)],
+    ['กะการทำงาน', row.shift]
+  ];
+  let html = fields.map(f =>
+    '<div class="ro-field"><div class="ro-label">' + escapeHtml_(f[0]) + '</div><div class="ro-value">' + escapeHtml_(String(f[1])) + '</div></div>'
+  ).join('');
+  CHECK_ITEMS.forEach(it => {
+    const v = row[it.key] || '-';
+    const cls = v === VAL_OK ? ' ok' : (v === VAL_BAD ? ' bad' : '');
+    const txt = v === VAL_OK ? '✓ ปกติ' : (v === VAL_BAD ? '✕ ไม่ปกติ' : v);
+    html += '<div class="ro-field"><div class="ro-label">' + escapeHtml_(it.name) + '</div><div class="ro-value' + cls + '">' + escapeHtml_(txt) + '</div></div>';
+  });
+  html += '<div class="ro-field"><div class="ro-label">' + escapeHtml_(signatureLabel) + '</div><div class="ro-value">' + escapeHtml_(row.signature || '-') + '</div></div>';
+  html += '<div class="ro-field"><div class="ro-label">หมายเหตุ</div><div class="ro-value">' + escapeHtml_(row.remarks || '-') + '</div></div>';
+  return html;
+}
+
+function photoHtml_(row){
+  if (row.photoUrl) {
+    const link = row.photoLink || row.photoUrl;
+    return '<label>รูปถ่ายหน้างาน</label>' +
+      '<a href="' + escapeHtml_(link) + '" target="_blank" rel="noopener">' +
+      '<img src="' + escapeHtml_(row.photoUrl) + '" alt="รูปถ่ายหน้างาน" style="width:100%;border-radius:10px;border:1px solid var(--border);display:block;">' +
+      '</a>';
+  }
+  return '<label>รูปถ่ายหน้างาน</label><div class="hint-small">ไม่มีรูปถ่ายแนบมา</div>';
+}
+
+function openTodayDetail(rowIndex){
+  const row = (todayRowsCache || []).find(r => String(r.rowIndex) === String(rowIndex));
+  if (!row) return;
+  document.getElementById('todayDetailGrid').innerHTML = detailFieldsHtml_(row, 'ผู้ตรวจเช็ค');
+  document.getElementById('todayPhotoWrap').innerHTML = photoHtml_(row);
+  document.getElementById('todayListWrap').style.display = 'none';
+  document.getElementById('todayDetailWrap').style.display = '';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function closeTodayDetail(){
+  document.getElementById('todayDetailWrap').style.display = 'none';
+  document.getElementById('todayListWrap').style.display = '';
+}
+
+async function loadToday(){
+  closeTodayDetail();
+  const container = document.getElementById('todayContent');
+  updateTodayDateLabel();
+  if (!isReady()) {
+    container.innerHTML = '<div class="empty-state">ยังไม่ได้ตั้งค่า Web App URL — ดูคู่มือติดตั้ง.md</div>';
+    return;
+  }
+  container.innerHTML = '<div class="empty-state">กำลังโหลด...</div>';
+  if (!uiState.shift) uiState.shift = detectCurrentShift();
+  // ดึงรายชื่อ pH Transmitter กับผลตรวจของวันที่เลือกพร้อมกัน
+  const masterPromise = fetchMasterData().then(() => {
+    renderPills_('buildingPills', uiState);
+    renderShiftPills_('shiftPills', uiState);
+  });
+  try {
+    const results = await Promise.all([masterPromise, apiGet({ date: selectedDate })]);
+    const data = results[1];
+    if (data.result !== 'success') {
+      container.innerHTML = '<div class="empty-state">โหลดข้อมูลไม่สำเร็จ: ' + escapeHtml_(data.message || '') + '</div>';
+      return;
+    }
+    todayRowsCache = data.rows || [];
+    renderTodayList();
+  } catch (err) {
+    container.innerHTML = '<div class="empty-state">เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่</div>';
+  }
+}
+
+/* ======================================================================
+   แท็บ "กรอกข้อมูล"
+   ====================================================================== */
+function goToForm(building, tagName, serial, shift){
+  showView('form');
+  document.getElementById('fBuilding').value = building;
+  onBuildingChange(); // รีเซ็ต fSerial ด้วย จึงตั้งค่า fSerial หลังบรรทัดนี้
+  document.getElementById('fTag').value = tagName;
+  document.getElementById('fSerial').value = serial || '';
+  if (shift) document.getElementById('fShift').value = shift;
+  document.getElementById('fDate').value = selectedDate;
+  resetVc();
+  document.getElementById('fSignature').value = '';
+  document.getElementById('fRemarks').value = '';
+  resetPhotoCapture();
+  setStatus(null, '');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function onBuildingChange(){
+  const building = document.getElementById('fBuilding').value;
+  const tagSel = document.getElementById('fTag');
+  tagSel.innerHTML = '';
+  document.getElementById('fSerial').value = '';
+  if (!building) {
+    tagSel.disabled = true;
+    tagSel.innerHTML = '<option value="">เลือกอาคารก่อน</option>';
+    return;
+  }
+  tagSel.disabled = false;
+  const placeholder = document.createElement('option');
+  placeholder.value = ''; placeholder.textContent = 'เลือก pH Transmitter';
+  tagSel.appendChild(placeholder);
+  (MASTER.byBuilding[building] || []).forEach(u => {
+    const opt = document.createElement('option');
+    opt.value = u.tagName; opt.textContent = u.tagName;
+    opt.dataset.serial = u.serial || '';
+    tagSel.appendChild(opt);
+  });
+}
+
+function onTagChange(){
+  const sel = document.getElementById('fTag');
+  const opt = sel.options[sel.selectedIndex];
+  const serial = opt ? (opt.dataset.serial || '') : '';
+  if (serial) document.getElementById('fSerial').value = serial;
+}
+
+/* ---------- กล้องถ่ายรูปหน้างาน (บังคับถ่ายสด ไม่ให้เลือกจากคลังภาพ) ---------- */
+let cameraStream = null;
+let photoDataUrl = null;
+
+function showCameraError(msg){
+  const el = document.getElementById('cameraError');
+  el.style.display = 'block';
+  el.textContent = msg;
+}
+function hideCameraError(){ document.getElementById('cameraError').style.display = 'none'; }
+function stopCameraStream(){
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(t => t.stop());
+    cameraStream = null;
+  }
+}
+
+async function openCamera(){
+  hideCameraError();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showCameraError('เบราว์เซอร์นี้ไม่รองรับการเปิดกล้อง (ต้องเปิดผ่าน HTTPS และเบราว์เซอร์ที่รองรับ)');
+    return;
+  }
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+  } catch (err) {
+    showCameraError('เปิดกล้องไม่สำเร็จ กรุณาอนุญาตให้เว็บนี้ใช้กล้องในเบราว์เซอร์ของคุณ');
+    return;
+  }
+  const video = document.getElementById('cameraVideo');
+  video.srcObject = cameraStream;
+  video.style.display = 'block';
+  document.getElementById('photoPreview').style.display = 'none';
+  document.getElementById('btnOpenCamera').style.display = 'none';
+  document.getElementById('btnCapture').style.display = '';
+  document.getElementById('btnRetake').style.display = 'none';
+  photoDataUrl = null;
+}
+
+function capturePhoto(){
+  const video = document.getElementById('cameraVideo');
+  if (!video.videoWidth) return showCameraError('กล้องยังไม่พร้อม รอสักครู่แล้วกดถ่ายภาพอีกครั้ง');
+  const canvas = document.getElementById('cameraCanvas');
+  const maxW = 1280;
+  const scale = video.videoWidth > maxW ? maxW / video.videoWidth : 1;
+  canvas.width = Math.round(video.videoWidth * scale);
+  canvas.height = Math.round(video.videoHeight * scale);
+  canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+  photoDataUrl = canvas.toDataURL('image/jpeg', 0.7);
+
+  stopCameraStream();
+  video.style.display = 'none';
+  const preview = document.getElementById('photoPreview');
+  preview.src = photoDataUrl;
+  preview.style.display = 'block';
+  document.getElementById('btnCapture').style.display = 'none';
+  document.getElementById('btnRetake').style.display = '';
+}
+
+function retakePhoto(){
+  photoDataUrl = null;
+  document.getElementById('photoPreview').style.display = 'none';
+  document.getElementById('btnRetake').style.display = 'none';
+  openCamera();
+}
+
+function resetPhotoCapture(){
+  stopCameraStream();
+  photoDataUrl = null;
+  hideCameraError();
+  document.getElementById('cameraVideo').style.display = 'none';
+  document.getElementById('photoPreview').style.display = 'none';
+  document.getElementById('photoPreview').removeAttribute('src');
+  document.getElementById('btnOpenCamera').style.display = '';
+  document.getElementById('btnCapture').style.display = 'none';
+  document.getElementById('btnRetake').style.display = 'none';
+}
+
+/* ---------- สลับแท็บ / รีเฟรช ---------- */
+function showView(name){
+  ['today','form','verify'].forEach(v => {
+    document.getElementById('view-' + v).classList.toggle('active', v === name);
+    document.getElementById('nav-' + v).classList.toggle('active', v === name);
+  });
+  if (name !== 'form') stopCameraStream(); // ปิดกล้องที่เปิดค้างทุกครั้งที่ออกจากแท็บกรอกข้อมูล
+  if (name === 'today') loadToday();
+  if (name === 'verify') loadVerify();
+}
+
+function refreshCurrentView(){
+  const btn = document.getElementById('btnRefreshTop');
+  btn.classList.add('spin');
+  const done = () => btn.classList.remove('spin');
+  let task;
+  if (document.getElementById('view-today').classList.contains('active')) task = loadToday();
+  else if (document.getElementById('view-verify').classList.contains('active')) task = loadVerify();
+  else task = loadMasterData();
+  Promise.resolve(task).finally(done);
+}
+
+/* ---------- บันทึกฟอร์ม ---------- */
+function setStatus(type, text){
+  const el = document.getElementById('statusMsg');
+  el.className = 'status-msg' + (type ? ' ' + type : '');
+  el.textContent = text || '';
+}
+
+function resetForm(){
+  document.getElementById('fBuilding').value = '';
+  onBuildingChange();
+  document.getElementById('fSerial').value = '';
+  document.getElementById('fDate').value = todayStr();
+  document.getElementById('fShift').selectedIndex = 0;
+  resetVc();
+  document.getElementById('fSignature').value = '';
+  document.getElementById('fRemarks').value = '';
+  resetPhotoCapture();
+  setStatus(null, '');
+}
+
+async function submitForm(){
+  const building = document.getElementById('fBuilding').value;
+  const tagName = document.getElementById('fTag').value;
+  const serial = document.getElementById('fSerial').value.trim();
+  const date = document.getElementById('fDate').value;
+  const shift = document.getElementById('fShift').value;
+  const signature = document.getElementById('fSignature').value.trim();
+  const remarks = document.getElementById('fRemarks').value.trim();
+
+  if (!building || !tagName) return setStatus('err', 'กรุณาเลือกพื้นที่/อาคาร และ pH Transmitter');
+  if (!serial) return setStatus('err', 'กรุณากรอก S/N ของ pH Transmitter');
+  if (!date) return setStatus('err', 'กรุณาเลือกวันที่ตรวจ');
+  if (date > todayStr()) return setStatus('err', 'วันที่ตรวจต้องไม่เกินวันนี้');
+  if (!shift) return setStatus('err', 'กรุณาเลือกกะการทำงาน');
+  const missing = CHECK_ITEMS.filter(it => !vcState[it.key]).map(it => it.name);
+  if (missing.length) return setStatus('err', 'กรุณาเลือกผล ปกติ/ไม่ปกติ ให้ครบ: ' + missing.join(', '));
+  if (!signature) return setStatus('err', 'กรุณาใส่ชื่อผู้ตรวจเช็ค');
+  if (anyVcBad_() && !remarks) return setStatus('err', 'มีรายการที่ไม่ปกติ กรุณาระบุรายละเอียดในหมายเหตุ (และแจ้งหัวหน้ากะทันที)');
+  if (!photoDataUrl) return setStatus('err', 'กรุณาถ่ายรูปหน้างานก่อนบันทึก (ต้องถ่ายสดผ่านกล้อง)');
+  if (!isReady()) return setStatus('err', 'ยังไม่ได้ตั้งค่า Web App URL — ดูคู่มือติดตั้ง.md');
+
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  setStatus('loading', 'กำลังบันทึก...');
+
+  const body = { building, tagName, serial, date, shift, signature, remarks, photo: photoDataUrl };
+  CHECK_ITEMS.forEach(it => { body[it.key] = vcState[it.key]; });
+
+  try {
+    const data = await apiPost(body);
+    if (data.result === 'success') {
+      setStatus('ok', '✓ บันทึกข้อมูลลง Google Sheet เรียบร้อยแล้ว');
+      setTimeout(() => {
+        resetForm();
+        selectedDate = date; // กลับไปหน้า "วันนี้" ของวันที่เพิ่งบันทึก
+        showView('today');
+      }, 1400);
+    } else {
+      setStatus('err', 'บันทึกไม่สำเร็จ: ' + (data.message || 'ไม่ทราบสาเหตุ'));
+    }
+  } catch (err) {
+    setStatus('err', 'เชื่อมต่อไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ======================================================================
+   แท็บ "ตรวจสอบ" — หัวหน้าชุดตรวจทานผลที่พนักงานบันทึกแล้วยืนยัน
+   ====================================================================== */
+let verifyState = { building: '', shift: '', date: todayStr() };
+let verifyRowsCache = null;
+let verifyCurrentRow = null;
+
+function updateVerifyDateLabel(){
+  document.getElementById('verifyDateText').textContent = '📅 วันที่: ' + formatThaiDate(verifyState.date);
+  const input = document.getElementById('verifyDateInput');
+  input.max = todayStr();
+  input.value = verifyState.date;
+  document.getElementById('btnVerifyJumpToday').style.display = (verifyState.date === todayStr()) ? 'none' : '';
+}
+function onVerifyDateChange(){
+  const val = document.getElementById('verifyDateInput').value;
+  verifyState.date = val || todayStr();
+  updateVerifyDateLabel();
+  loadVerify();
+}
+function verifyJumpToday(){
+  verifyState.date = todayStr();
+  updateVerifyDateLabel();
+  loadVerify();
+}
+
+// สถานะของแต่ละเครื่องในกะที่เลือก: ยังไม่มีข้อมูล (เทา) / รอตรวจสอบ (แดง) / ตรวจสอบแล้ว (เขียว)
+function renderVerifyList(){
+  renderPills_('verifyBuildingPills', verifyState);
+  renderShiftPills_('verifyShiftPills', verifyState);
+
+  const container = document.getElementById('verifyContent');
+  if (!verifyRowsCache) return;
+
+  const shift = verifyState.shift || CONFIG.shifts[0] || '';
+  const rowMap = {};
+  verifyRowsCache.forEach(r => { rowMap[keyOf_(r.building, r.tagName, r.shift)] = r; });
+
+  let totalSubmitted = 0, totalVerified = 0;
+  Object.keys(MASTER.byBuilding).forEach(b => {
+    MASTER.byBuilding[b].forEach(u => {
+      CONFIG.shifts.forEach(sh => {
+        const row = rowMap[keyOf_(b, u.tagName, sh)];
+        if (row) { totalSubmitted++; if (row.verifiedBy) totalVerified++; }
+      });
+    });
+  });
+  document.getElementById('verifyStatDoneValue').textContent = totalVerified + '/' + totalSubmitted;
+  document.getElementById('verifyStatPendingValue').textContent = String(totalSubmitted - totalVerified);
+
+  const buildingsToShow = verifyState.building ? [verifyState.building] : Object.keys(MASTER.byBuilding);
+  const showBuildingTag = !verifyState.building;
+
+  let html = '';
+  buildingsToShow.forEach(b => {
+    (MASTER.byBuilding[b] || []).forEach(u => {
+      const row = rowMap[keyOf_(b, u.tagName, shift)];
+      if (!row) {
+        html += '<div class="check-card none"><div class="check-meta"><div class="check-name">' + escapeHtml_(u.tagName) + '</div>' +
+          (showBuildingTag ? '<div class="check-sub">' + escapeHtml_(b) + '</div>' : '') +
+          '</div><span class="badge none">ยังไม่มีข้อมูล</span></div>';
+        return;
+      }
+      const abn = hasAbnormal_(row) ? '<div class="check-sub abn">⚠ พบความผิดปกติ</div>' : '';
+      if (row.verifiedBy) {
+        html += '<div class="check-card done clickable" data-rowindex="' + row.rowIndex + '"><div class="check-meta"><div class="check-name">' + escapeHtml_(u.tagName) + '</div>' +
+          '<div class="check-sub">' + (showBuildingTag ? escapeHtml_(b) + ' • ' : '') + escapeHtml_(shift) + '</div>' + abn + '</div>' +
+          '<span class="badge done">✓ ตรวจสอบแล้ว</span></div>';
+      } else {
+        html += '<div class="check-card pending clickable" data-rowindex="' + row.rowIndex + '">' +
+          '<div class="check-icon">🧪</div>' +
+          '<div class="check-meta"><div class="check-name">' + escapeHtml_(u.tagName) + '</div>' +
+          (showBuildingTag ? '<div class="check-sub">' + escapeHtml_(b) + '</div>' : '') + abn +
+          '</div><span class="badge pending">⏳ รอตรวจสอบ</span></div>';
+      }
+    });
+  });
+  container.innerHTML = html || '<div class="empty-state">ยังไม่มีรายชื่อ pH Transmitter ในชีต (หรืออาคารที่เลือกไม่มี pH Transmitter)</div>';
+}
+
+async function loadVerify(){
+  closeVerifyDetail();
+  const container = document.getElementById('verifyContent');
+  updateVerifyDateLabel();
+  if (!isReady()) {
+    container.innerHTML = '<div class="empty-state">ยังไม่ได้ตั้งค่า Web App URL — ดูคู่มือติดตั้ง.md</div>';
+    return;
+  }
+  container.innerHTML = '<div class="empty-state">กำลังโหลด...</div>';
+  if (!verifyState.shift) verifyState.shift = detectCurrentShift();
+  const masterPromise = fetchMasterData().then(() => {
+    renderPills_('verifyBuildingPills', verifyState);
+    renderShiftPills_('verifyShiftPills', verifyState);
+  });
+  try {
+    const results = await Promise.all([masterPromise, apiGet({ date: verifyState.date })]);
+    const data = results[1];
+    if (data.result !== 'success') {
+      container.innerHTML = '<div class="empty-state">โหลดข้อมูลไม่สำเร็จ: ' + escapeHtml_(data.message || '') + '</div>';
+      return;
+    }
+    verifyRowsCache = data.rows || [];
+    renderVerifyList();
+    showLastReportStatus_();
+  } catch (err) {
+    container.innerHTML = '<div class="empty-state">เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่</div>';
+  }
+}
+
+function openVerifyDetail(rowIndex){
+  const row = (verifyRowsCache || []).find(r => String(r.rowIndex) === String(rowIndex));
+  if (!row) return;
+  verifyCurrentRow = row;
+
+  document.getElementById('verifyDetailGrid').innerHTML = detailFieldsHtml_(row, 'ผู้ตรวจเช็ค (พนักงาน)');
+  document.getElementById('verifyPhotoWrap').innerHTML = photoHtml_(row);
+
+  const titleEl = document.getElementById('verifyConfirmCardTitle');
+  const readonlyEl = document.getElementById('verifyReadonlyInfo');
+  const editWrap = document.getElementById('verifyEditWrap');
+  const confirmBtn = document.getElementById('verifyConfirmBtn');
+  const cancelBtn = document.getElementById('verifyCancelBtn');
+
+  if (row.verifiedBy) {
+    titleEl.innerHTML = '<span class="dot">✓</span> ผลการตรวจสอบของหัวหน้าชุด (ดูอย่างเดียว)';
+    readonlyEl.innerHTML =
+      '<div class="ro-field"><div class="ro-label">ผู้ตรวจสอบ (หัวหน้าชุด)</div><div class="ro-value">' + escapeHtml_(row.verifiedBy) + '</div></div>' +
+      '<div class="ro-field"><div class="ro-label">เวลาที่ยืนยันตรวจสอบ</div><div class="ro-value">' + (row.verifiedAt ? escapeHtml_(new Date(row.verifiedAt).toLocaleString('th-TH')) : '-') + '</div></div>';
+    readonlyEl.style.display = '';
+    editWrap.style.display = 'none';
+    confirmBtn.style.display = 'none';
+    cancelBtn.textContent = 'กลับ';
+  } else {
+    titleEl.innerHTML = '<span class="dot">✓</span> ยืนยันการตรวจสอบของหัวหน้าชุด';
+    readonlyEl.style.display = 'none';
+    editWrap.style.display = '';
+    confirmBtn.style.display = '';
+    cancelBtn.textContent = 'ยกเลิก';
+    document.getElementById('verifierName').value = '';
+  }
+  setVerifyStatus(null, '');
+
+  document.getElementById('verifyListWrap').style.display = 'none';
+  document.getElementById('verifyDetailWrap').style.display = '';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function closeVerifyDetail(){
+  verifyCurrentRow = null;
+  document.getElementById('verifyDetailWrap').style.display = 'none';
+  document.getElementById('verifyListWrap').style.display = '';
+}
+
+function setVerifyStatus(type, text){
+  const el = document.getElementById('verifyStatusMsg');
+  el.className = 'status-msg' + (type ? ' ' + type : '');
+  el.textContent = text || '';
+}
+
+// บันทึกการยืนยันของหัวหน้าชุด — อัปเดตแถวเดิมในชีต (ไม่สร้างแถวใหม่)
+async function submitVerify(){
+  if (!verifyCurrentRow) return;
+  const verifierName = document.getElementById('verifierName').value.trim();
+  if (!verifierName) return setVerifyStatus('err', 'กรุณาใส่ชื่อหัวหน้าชุดผู้ตรวจสอบ');
+  if (!isReady()) return setVerifyStatus('err', 'ยังไม่ได้ตั้งค่า Web App URL');
+
+  const btn = document.getElementById('verifyConfirmBtn');
+  btn.disabled = true;
+  setVerifyStatus('loading', 'กำลังบันทึก...');
+  try {
+    const data = await apiPost({
+      mode: 'verify',
+      rowIndex: verifyCurrentRow.rowIndex,
+      building: verifyCurrentRow.building,
+      tagName: verifyCurrentRow.tagName,
+      date: verifyCurrentRow.date,
+      shift: verifyCurrentRow.shift,
+      verifiedBy: verifierName
+    });
+    if (data.result === 'success') {
+      setVerifyStatus('ok', '✓ บันทึกการตรวจสอบเรียบร้อยแล้ว');
+      setTimeout(() => { closeVerifyDetail(); loadVerify(); }, 1200);
+    } else {
+      setVerifyStatus('err', 'บันทึกไม่สำเร็จ: ' + (data.message || 'ไม่ทราบสาเหตุ'));
+    }
+  } catch (err) {
+    setVerifyStatus('err', 'เชื่อมต่อไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ---------- รายงานประจำเดือน (Excel ทางอีเมล) ---------- */
+function reportKey_(){ const n = new Date(); return { year: n.getFullYear(), month: n.getMonth() + 1 }; }
+function fmtTime_(ms){ return new Date(ms).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }); }
+
+async function fetchReportStatus_(){
+  const k = reportKey_();
+  const data = await apiGet({ mode: 'reportStatus', year: k.year, month: k.month });
+  return data.status || null;
+}
+
+// เช็คสถานะทุก 10 วินาที จนกว่าจะส่งเสร็จ (รอสูงสุด 6 นาทีครึ่ง)
+async function waitForReport_(){
+  const deadline = Date.now() + 6.5 * 60 * 1000;
+  let st = null;
+  while (Date.now() < deadline) {
+    await new Promise(r => setTimeout(r, 10000));
+    try { st = await fetchReportStatus_(); } catch (e) { continue; }
+    if (!st || st.state !== 'running') return st;
+  }
+  return st;
+}
+
+function setReportStatus_(type, text){
+  const el = document.getElementById('reportStatusMsg');
+  el.className = 'status-msg' + (type ? ' ' + type : '');
+  el.textContent = text || '';
+}
+
+async function sendMonthlyReport(){
+  if (!isReady()) return;
+  const btn = document.getElementById('btnSendMonthlyReport');
+  btn.disabled = true;
+  setReportStatus_('loading', 'กำลังสร้างและส่งรายงาน... ใช้เวลาประมาณ 1–3 นาที กรุณาอย่าปิดหน้านี้');
+  let data = null;
+  try {
+    const k = reportKey_();
+    data = await apiPost({ mode: 'sendMonthlyReport', year: k.year, month: k.month });
+  } catch (err) {
+    data = null; // การเชื่อมต่อหลุดกลางทาง ยังไม่รู้ผล ไปเช็คสถานะแทน
+  }
+  try {
+    if (data && data.result === 'success') {
+      setReportStatus_('ok', data.alreadySent
+        ? '✓ รายงานเดือนนี้เพิ่งส่งไปเมื่อ ' + fmtTime_(data.sentAt) + ' (กดส่งซ้ำได้หลังผ่านไป 10 นาที)'
+        : '✓ ส่งรายงานไปยังอีเมลเรียบร้อยแล้ว เมื่อ ' + fmtTime_(Date.now()));
+    } else if (data && data.result === 'error') {
+      setReportStatus_('err', 'ส่งรายงานไม่สำเร็จ: ' + (data.message || ''));
+    } else {
+      setReportStatus_('loading', 'ระบบกำลังส่งรายงานอยู่ จะแจ้งผลตรงนี้เมื่อส่งเสร็จ ไม่ต้องกดซ้ำ');
+      const st = await waitForReport_();
+      if (st && st.state === 'sent') setReportStatus_('ok', '✓ ส่งรายงานไปยังอีเมลเรียบร้อยแล้ว เมื่อ ' + fmtTime_(st.at));
+      else if (st && st.state === 'running') setReportStatus_('err', 'รอนานเกิน 6 นาทีแล้วยังไม่เสร็จ กรุณาเช็คอีเมล หรือกดส่งใหม่อีกครั้ง');
+      else setReportStatus_('err', 'ส่งรายงานไม่สำเร็จ' + (st && st.message ? ': ' + st.message : '') + ' กรุณากดส่งใหม่อีกครั้ง');
+    }
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function showLastReportStatus_(){
+  const el = document.getElementById('reportStatusMsg');
+  if (el.classList.contains('loading')) return;
+  try {
+    const st = await fetchReportStatus_();
+    if (st && st.state === 'sent') setReportStatus_('ok', 'ส่งรายงานเดือนนี้ล่าสุดเมื่อ ' + fmtTime_(st.at));
+    else if (st && st.state === 'running') setReportStatus_('loading', 'มีคนกำลังส่งรายงานอยู่ กรุณารอสักครู่');
+  } catch (e) {}
+}
+</script>
+</body>
+</html>
