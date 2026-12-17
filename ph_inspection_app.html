@@ -196,6 +196,22 @@
   }
 
   .report-send-box{ margin-bottom:14px; }
+
+  /* ===== โหมดแก้ไขข้อมูลที่บันทึกแล้ว (ก่อนหัวหน้าชุดยืนยัน) ===== */
+  .edit-banner{
+    background:#fff4e0; border:1px solid #f4d38c; color:#8a5a00;
+    border-radius:12px; padding:11px 12px; margin-bottom:14px;
+    font-size:12.5px; font-weight:600; line-height:1.55;
+  }
+  .edit-banner b{ display:block; font-size:13.5px; margin-bottom:2px; }
+  .edit-note{
+    background:#fff4e0; border:1px solid #f4d38c; color:#8a5a00;
+    border-radius:12px; padding:10px 12px; margin-bottom:12px;
+    font-size:13px; font-weight:700; line-height:1.5;
+  }
+  .lock-note{ font-size:12.5px; color:var(--muted); font-weight:600; line-height:1.5; }
+  .old-photo-box{ margin-bottom:8px; }
+  .old-photo-box img{ width:100%; border-radius:10px; border:1px solid var(--border); display:block; margin-top:6px; }
   .btn-report{
     width:100%; background:var(--brand,#14436e); color:#fff; border:none;
     font-size:13.5px; font-weight:700; border-radius:12px; padding:12px 14px;
@@ -371,9 +387,11 @@
       <div id="todayDetailWrap" style="display:none;">
         <button type="button" class="btn-refresh" style="margin-bottom:12px;" onclick="closeTodayDetail()">← กลับไปหน้ารายการ</button>
         <div class="card">
-          <h2><span class="dot">📋</span> ข้อมูลที่บันทึกไว้ (ดูอย่างเดียว แก้ไขไม่ได้)</h2>
+          <h2 id="todayDetailTitle"><span class="dot">📋</span> ข้อมูลที่บันทึกไว้</h2>
           <div id="todayDetailGrid"></div>
           <div class="field" id="todayPhotoWrap" style="margin-top:12px;"></div>
+          <!-- ยังไม่ยืนยัน = ปุ่มแก้ไข / ยืนยันแล้ว = ข้อความว่าดูได้อย่างเดียว -->
+          <div id="todayEditWrap" style="margin-top:14px;"></div>
         </div>
       </div>
 
@@ -381,6 +399,11 @@
 
     <!-- ===== FORM VIEW ===== -->
     <section id="view-form" class="view">
+      <div id="editBanner" class="edit-banner" style="display:none;">
+        <b>✏️ กำลังแก้ไขข้อมูลที่บันทึกไว้</b>
+        แก้ได้เฉพาะผลตรวจ, S/N, ชื่อผู้ตรวจ, หมายเหตุ และรูป — อาคาร จุดตรวจ วันที่ และกะ ล็อกไว้
+        (กด "ยกเลิก" หรือสลับแท็บ = ไม่บันทึกการแก้ไข)
+      </div>
       <div class="card">
         <h2><span class="dot">📋</span> ข้อมูลการตรวจ</h2>
 
@@ -436,6 +459,11 @@
         <div class="field">
           <label>แนบรูปถ่ายหน้างาน <span class="req">*</span></label>
           <div class="hint-small" style="margin-bottom:8px;">ต้องถ่ายรูปสดผ่านกล้องตอนนี้เท่านั้น เลือกรูปเก่าจากคลังภาพไม่ได้</div>
+          <!-- โหมดแก้ไข: แสดงรูปเดิม ถ้าไม่ถ่ายใหม่จะใช้รูปเดิม -->
+          <div id="oldPhotoWrap" class="old-photo-box" style="display:none;">
+            <div class="hint-small" id="oldPhotoLabel">รูปเดิม — ถ้าไม่ถ่ายใหม่ ระบบจะใช้รูปนี้</div>
+            <img id="oldPhotoImg" alt="รูปเดิม">
+          </div>
           <video id="cameraVideo" autoplay playsinline muted style="display:none; width:100%; border-radius:10px; background:#000; margin-bottom:8px;"></video>
           <canvas id="cameraCanvas" style="display:none;"></canvas>
           <img id="photoPreview" alt="รูปถ่ายหน้างาน" style="display:none; width:100%; border-radius:10px; margin-bottom:8px;">
@@ -444,13 +472,14 @@
             <button type="button" class="btn-submit" id="btnCapture" style="display:none;" onclick="capturePhoto()">ถ่ายภาพ</button>
           </div>
           <button type="button" class="btn-refresh" id="btnRetake" style="display:none; margin-top:8px; width:100%; border-radius:10px; padding:10px;" onclick="retakePhoto()">ถ่ายใหม่</button>
+          <button type="button" class="btn-refresh" id="btnUseOldPhoto" style="display:none; margin-top:8px; width:100%; border-radius:10px; padding:10px;" onclick="useOldPhoto()">ใช้รูปเดิม</button>
           <div id="cameraError" class="status-msg err" style="display:none; margin-top:8px;"></div>
         </div>
 
         <div id="statusMsg" class="status-msg"></div>
 
         <div class="btnbar" style="margin-top:14px;">
-          <button class="btn-cancel" onclick="resetForm()">ยกเลิก</button>
+          <button class="btn-cancel" onclick="cancelForm()">ยกเลิก</button>
           <button class="btn-submit" id="submitBtn" onclick="submitForm()">บันทึกลง Google Sheet</button>
         </div>
       </div>
@@ -496,6 +525,7 @@
 
       <div id="verifyDetailWrap" style="display:none;">
         <button type="button" class="btn-refresh" style="margin-bottom:12px;" onclick="closeVerifyDetail()">← กลับไปหน้ารายการ</button>
+        <div id="verifyEditedNote" class="edit-note" style="display:none;"></div>
 
         <div class="card">
           <h2><span class="dot">📋</span> ข้อมูลที่พนักงานบันทึกไว้ (ดูอย่างเดียว แก้ไขไม่ได้)</h2>
@@ -512,6 +542,7 @@
               <input type="text" id="verifierName" placeholder="พิมพ์ชื่อผู้ตรวจสอบ">
             </div>
             <div id="verifyStatusMsg" class="status-msg"></div>
+            <button type="button" class="btn-refresh" id="verifyReloadBtn" style="display:none; margin-top:10px; width:100%; border-radius:10px; padding:10px;" onclick="reloadVerifyDetail_()">🔄 โหลดข้อมูลล่าสุด</button>
           </div>
           <div class="btnbar" style="margin-top:14px;">
             <button class="btn-cancel" id="verifyCancelBtn" onclick="closeVerifyDetail()">ยกเลิก</button>
@@ -671,10 +702,23 @@ function demoApi_(method, p){
       if (p.mode === 'reportStatus') return resolve({ result: 'success', status: DEMO.lastReportAt ? { state: 'sent', at: DEMO.lastReportAt } : null });
       return resolve({ result: 'success', rows: clone(DEMO.rows.filter(r => r.date === p.date)) });
     }
+    if (p.mode === 'update') {
+      const r = DEMO.rows.find(x => x.rowIndex === p.rowIndex);
+      if (!r) return resolve({ result: 'error', message: 'ไม่พบรายการ' });
+      if (r.verifiedBy) return resolve({ result: 'error', message: 'รายการนี้หัวหน้าชุดยืนยันแล้ว แก้ไขไม่ได้ (ยืนยันโดย ' + r.verifiedBy + ')', locked: true });
+      r.serial = p.serial; r.signature = p.signature; r.remarks = p.remarks;
+      CHECK_ITEMS.forEach(it => { r[it.key] = p[it.key]; });
+      if (p.photo) r.photoUrl = p.photo;
+      r.editedAt = new Date().toISOString();
+      return resolve({ result: 'success' });
+    }
     if (p.mode === 'verify') {
       const r = DEMO.rows.find(x => x.rowIndex === p.rowIndex);
       if (!r) return resolve({ result: 'error', message: 'ไม่พบรายการ' });
       if (r.verifiedBy) return resolve({ result: 'error', message: 'รายการนี้ยืนยันไปแล้วโดย ' + r.verifiedBy });
+      if (String(r.editedAt || '') !== String(p.editedAt || '')) {
+        return resolve({ result: 'error', stale: true, message: 'พนักงานแก้ไขข้อมูลรายการนี้หลังจากที่คุณเปิดดู กรุณากด "โหลดข้อมูลล่าสุด" แล้วตรวจอีกครั้งก่อนยืนยัน' });
+      }
       r.verifiedBy = p.verifiedBy; r.verifiedAt = Date.now();
       return resolve({ result: 'success' });
     }
@@ -733,6 +777,8 @@ function renderBuildingOptions(selectEl, placeholderText, keepValue){
 
 async function loadMasterData(){
   const buildingSel = document.getElementById('fBuilding');
+  // กำลังแก้ไข: โหลดรายชื่อใหม่ได้ แต่ไม่สร้างตัวเลือกใหม่ทับช่องที่ล็อกไว้
+  if (editState) { if (isReady()) await fetchMasterData(); return; }
   if (!isReady()) {
     buildingSel.innerHTML = '<option value="">ยังไม่ได้ตั้งค่า Web App URL</option>';
     return;
@@ -942,7 +988,7 @@ function renderTodayList(){
         const abn = hasAbnormal_(row) ? '<div class="check-sub abn">⚠ พบความผิดปกติ</div>' : '';
         html += '<div class="check-card done clickable" data-rowindex="' + row.rowIndex + '"><div class="check-meta"><div class="check-name">' + escapeHtml_(u.tagName) + '</div>' +
           '<div class="check-sub">' + (showBuildingTag ? escapeHtml_(b) + ' • ' : '') + escapeHtml_(shift) + '</div>' + abn + '</div>' +
-          '<span class="badge done">✓ ตรวจเช็คแล้ว</span></div>';
+          '<span class="badge done">✓ ตรวจเช็คแล้ว' + (row.verifiedBy ? ' • 🔒' : '') + '</span></div>';
       } else {
         const attrs = ' data-building="' + escapeHtml_(b) + '"' +
           ' data-tag="' + escapeHtml_(u.tagName) + '"' +
@@ -998,6 +1044,19 @@ function openTodayDetail(rowIndex){
   if (!row) return;
   document.getElementById('todayDetailGrid').innerHTML = detailFieldsHtml_(row, 'ผู้ตรวจเช็ค');
   document.getElementById('todayPhotoWrap').innerHTML = photoHtml_(row);
+  const titleEl = document.getElementById('todayDetailTitle');
+  const editEl = document.getElementById('todayEditWrap');
+  const editedTxt = row.editedAt ? '<div class="lock-note" style="margin-bottom:8px;">✏️ แก้ไขล่าสุดเมื่อ ' + escapeHtml_(fmtTime_(row.editedAt)) + '</div>' : '';
+  if (row.verifiedBy) {
+    // หัวหน้าชุดยืนยันแล้ว — ดูได้อย่างเดียว
+    titleEl.innerHTML = '<span class="dot">🔒</span> ข้อมูลที่บันทึกไว้ (ยืนยันแล้ว ดูอย่างเดียว)';
+    editEl.innerHTML = editedTxt + '<div class="lock-note">🔒 หัวหน้าชุดยืนยันแล้วโดย ' + escapeHtml_(row.verifiedBy) + ' — แก้ไขไม่ได้</div>';
+  } else {
+    titleEl.innerHTML = '<span class="dot">📋</span> ข้อมูลที่บันทึกไว้ (ยังไม่ยืนยัน)';
+    editEl.innerHTML = editedTxt +
+      '<button type="button" class="btn-submit" style="width:100%;" onclick="startEdit(' + Number(row.rowIndex) + ')">✏️ แก้ไขข้อมูล / รูปถ่าย</button>' +
+      '<div class="hint-small" style="margin-top:6px;">แก้ไขได้จนกว่าหัวหน้าชุดจะกดยืนยัน</div>';
+  }
   document.getElementById('todayListWrap').style.display = 'none';
   document.getElementById('todayDetailWrap').style.display = '';
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1053,6 +1112,102 @@ function goToForm(building, tagName, serial, shift){
   resetPhotoCapture();
   setStatus(null, '');
   window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* ---------- โหมดแก้ไขข้อมูลที่บันทึกแล้ว (ใช้หน้ากรอกข้อมูลเดิม) ----------
+   editState = { row } ขณะกำลังแก้ไข / null = กรอกข้อมูลใหม่ตามปกติ
+   - ล็อกช่องที่ใช้ระบุรายการ: อาคาร จุดตรวจ วันที่ กะ
+   - รูป: ไม่ถ่ายใหม่ = ใช้รูปเดิม (photoDataUrl เป็น null)
+   - กดยกเลิก หรือสลับไปแท็บอื่น = ยกเลิกการแก้ไข (ดู cancelForm / showView) */
+let editState = null;
+const EDIT_LOCKED_FIELDS = ['fBuilding', 'fTag', 'fDate', 'fShift'];
+
+// เพิ่มตัวเลือกชั่วคราวให้ select ถ้ายังไม่มีค่านั้น (เช่น ชื่อในชีตต้นแบบถูกเปลี่ยนไปแล้ว)
+function ensureOption_(sel, value){
+  if (!value || Array.prototype.some.call(sel.options, o => o.value === value)) return;
+  const opt = document.createElement('option');
+  opt.value = value; opt.textContent = value; opt.dataset.temp = '1';
+  sel.appendChild(opt);
+}
+
+function startEdit(rowIndex){
+  const row = (todayRowsCache || []).find(r => String(r.rowIndex) === String(rowIndex));
+  if (!row || row.verifiedBy) return; // ยืนยันแล้ว แก้ไม่ได้
+  showView('form');      // เรียกก่อนตั้ง editState (showView ยกเลิกโหมดแก้ไขเมื่อออกจากแท็บกรอกข้อมูล)
+  enterEditMode_(row);
+}
+
+function enterEditMode_(row){
+  resetForm();
+  editState = { row: row };
+  const bSel = document.getElementById('fBuilding');
+  ensureOption_(bSel, row.building);
+  bSel.value = row.building;
+  onBuildingChange();
+  const tSel = document.getElementById('fTag');
+  ensureOption_(tSel, row.tagName);
+  tSel.value = row.tagName;
+  document.getElementById('fSerial').value = row.serial || '';
+  document.getElementById('fDate').value = row.date;
+  const sSel = document.getElementById('fShift');
+  ensureOption_(sSel, row.shift);
+  sSel.value = row.shift;
+  EDIT_LOCKED_FIELDS.forEach(id => { document.getElementById(id).disabled = true; });
+  CHECK_ITEMS.forEach(it => setVc(it.key, (row[it.key] === VAL_OK || row[it.key] === VAL_BAD) ? row[it.key] : ''));
+  document.getElementById('fSignature').value = row.signature || '';
+  document.getElementById('fRemarks').value = row.remarks || '';
+  showOldPhoto_();
+  document.getElementById('editBanner').style.display = '';
+  document.getElementById('submitBtn').textContent = 'บันทึกการแก้ไข';
+  setStatus(null, '');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ออกจากโหมดแก้ไข (ไม่บันทึก) แล้วล้างฟอร์มกลับเป็นแบบกรอกใหม่
+function exitEditMode_(){
+  if (!editState) return;
+  editState = null;
+  EDIT_LOCKED_FIELDS.forEach(id => { document.getElementById(id).disabled = false; });
+  document.querySelectorAll('#view-form option[data-temp]').forEach(o => o.remove());
+  document.getElementById('editBanner').style.display = 'none';
+  document.getElementById('submitBtn').textContent = 'บันทึกลง Google Sheet';
+  resetForm();
+}
+
+// ปุ่ม "ยกเลิก" ในหน้ากรอกข้อมูล
+function cancelForm(){
+  if (editState) { exitEditMode_(); showView('today'); return; }
+  resetForm();
+}
+
+// โหมดแก้ไข: แสดงรูปเดิม (ไม่ถ่ายใหม่ = ใช้รูปเดิม)
+function showOldPhoto_(){
+  stopCameraStream();
+  photoDataUrl = null;
+  hideCameraError();
+  const row = editState && editState.row;
+  const hasOld = !!(row && row.photoUrl);
+  const img = document.getElementById('oldPhotoImg');
+  document.getElementById('oldPhotoWrap').style.display = '';
+  document.getElementById('oldPhotoLabel').textContent = hasOld
+    ? 'รูปเดิม — ถ้าไม่ถ่ายใหม่ ระบบจะใช้รูปนี้'
+    : 'ไม่มีรูปเดิม — กรุณาถ่ายรูปใหม่';
+  if (hasOld) { img.src = row.photoUrl; img.style.display = ''; }
+  else { img.removeAttribute('src'); img.style.display = 'none'; }
+  document.getElementById('cameraVideo').style.display = 'none';
+  document.getElementById('photoPreview').style.display = 'none';
+  const openBtn = document.getElementById('btnOpenCamera');
+  openBtn.style.display = '';
+  openBtn.textContent = hasOld ? '📷 ถ่ายรูปใหม่แทนรูปเดิม' : '📷 เปิดกล้องถ่ายรูป';
+  document.getElementById('btnCapture').style.display = 'none';
+  document.getElementById('btnRetake').style.display = 'none';
+  document.getElementById('btnUseOldPhoto').style.display = 'none';
+}
+
+// ปุ่ม "ใช้รูปเดิม" — ปิดกล้อง/ทิ้งรูปที่เพิ่งถ่าย แล้วกลับไปใช้รูปเดิม
+function useOldPhoto(){
+  if (!editState) return;
+  showOldPhoto_();
 }
 
 function onBuildingChange(){
@@ -1121,6 +1276,10 @@ async function openCamera(){
   document.getElementById('btnCapture').style.display = '';
   document.getElementById('btnRetake').style.display = 'none';
   photoDataUrl = null;
+  if (editState) {
+    document.getElementById('oldPhotoWrap').style.display = 'none';
+    document.getElementById('btnUseOldPhoto').style.display = editState.row.photoUrl ? '' : 'none';
+  }
 }
 
 function capturePhoto(){
@@ -1158,12 +1317,16 @@ function resetPhotoCapture(){
   document.getElementById('photoPreview').style.display = 'none';
   document.getElementById('photoPreview').removeAttribute('src');
   document.getElementById('btnOpenCamera').style.display = '';
+  document.getElementById('btnOpenCamera').textContent = '📷 เปิดกล้องถ่ายรูป';
   document.getElementById('btnCapture').style.display = 'none';
   document.getElementById('btnRetake').style.display = 'none';
+  document.getElementById('btnUseOldPhoto').style.display = 'none';
+  document.getElementById('oldPhotoWrap').style.display = 'none';
 }
 
 /* ---------- สลับแท็บ / รีเฟรช ---------- */
 function showView(name){
+  if (name !== 'form' && editState) exitEditMode_(); // สลับแท็บระหว่างแก้ไข = ยกเลิกการแก้ไข
   ['today','form','verify'].forEach(v => {
     document.getElementById('view-' + v).classList.toggle('active', v === name);
     document.getElementById('nav-' + v).classList.toggle('active', v === name);
@@ -1205,11 +1368,12 @@ function resetForm(){
 }
 
 async function submitForm(){
-  const building = document.getElementById('fBuilding').value;
-  const tagName = document.getElementById('fTag').value;
+  const editRow = editState ? editState.row : null; // โหมดแก้ไข: ช่องระบุรายการใช้ค่าเดิมของแถวเสมอ
+  const building = editRow ? editRow.building : document.getElementById('fBuilding').value;
+  const tagName = editRow ? editRow.tagName : document.getElementById('fTag').value;
   const serial = document.getElementById('fSerial').value.trim();
-  const date = document.getElementById('fDate').value;
-  const shift = document.getElementById('fShift').value;
+  const date = editRow ? editRow.date : document.getElementById('fDate').value;
+  const shift = editRow ? editRow.shift : document.getElementById('fShift').value;
   const signature = document.getElementById('fSignature').value.trim();
   const remarks = document.getElementById('fRemarks').value.trim();
 
@@ -1222,7 +1386,11 @@ async function submitForm(){
   if (missing.length) return setStatus('err', 'กรุณาเลือกผล ปกติ/ไม่ปกติ ให้ครบ: ' + missing.join(', '));
   if (!signature) return setStatus('err', 'กรุณาใส่ชื่อผู้ตรวจเช็ค');
   if (anyVcBad_() && !remarks) return setStatus('err', 'มีรายการที่ไม่ปกติ กรุณาระบุรายละเอียดในหมายเหตุ (และแจ้งหัวหน้ากะทันที)');
-  if (!photoDataUrl) return setStatus('err', 'กรุณาถ่ายรูปหน้างานก่อนบันทึก (ต้องถ่ายสดผ่านกล้อง)');
+  // ห้ามบันทึกตอนที่กล้องยังเปิดอยู่
+  if (cameraStream) return setStatus('err', editRow
+    ? 'กล้องยังเปิดอยู่ — กด "ถ่ายภาพ" หรือ "ใช้รูปเดิม" ก่อนบันทึก'
+    : 'กล้องยังเปิดอยู่ — กด "ถ่ายภาพ" ก่อนบันทึก');
+  if (!photoDataUrl && !(editRow && editRow.photoUrl)) return setStatus('err', 'กรุณาถ่ายรูปหน้างานก่อนบันทึก (ต้องถ่ายสดผ่านกล้อง)');
   if (!isReady()) return setStatus('err', 'ยังไม่ได้ตั้งค่า Web App URL — ดูคู่มือติดตั้ง.md');
 
   const btn = document.getElementById('submitBtn');
@@ -1231,10 +1399,23 @@ async function submitForm(){
 
   const body = { building, tagName, serial, date, shift, signature, remarks, photo: photoDataUrl };
   CHECK_ITEMS.forEach(it => { body[it.key] = vcState[it.key]; });
+  if (editRow) {
+    // เขียนทับแถวเดิม — photo ว่าง = ใช้รูปเดิม
+    body.mode = 'update';
+    body.rowIndex = editRow.rowIndex;
+    body.photo = photoDataUrl || '';
+  }
 
   try {
     const data = await apiPost(body);
-    if (data.result === 'success') {
+    if (data.result === 'success' && editRow) {
+      setStatus('ok', '✓ บันทึกการแก้ไขเรียบร้อยแล้ว');
+      setTimeout(() => {
+        if (editState && editState.row === editRow) exitEditMode_();
+        selectedDate = date;
+        showView('today');
+      }, 1400);
+    } else if (data.result === 'success') {
       setStatus('ok', '✓ บันทึกข้อมูลลง Google Sheet เรียบร้อยแล้ว');
       setTimeout(() => {
         resetForm();
@@ -1367,6 +1548,14 @@ function openVerifyDetail(rowIndex){
 
   document.getElementById('verifyDetailGrid').innerHTML = detailFieldsHtml_(row, 'ผู้ตรวจเช็ค (พนักงาน)');
   document.getElementById('verifyPhotoWrap').innerHTML = photoHtml_(row);
+  const noteEl = document.getElementById('verifyEditedNote');
+  if (row.editedAt) {
+    noteEl.textContent = '✏️ พนักงานแก้ไขข้อมูลล่าสุดเมื่อ ' + fmtTime_(row.editedAt);
+    noteEl.style.display = '';
+  } else {
+    noteEl.style.display = 'none';
+  }
+  document.getElementById('verifyReloadBtn').style.display = 'none';
 
   const titleEl = document.getElementById('verifyConfirmCardTitle');
   const readonlyEl = document.getElementById('verifyReadonlyInfo');
@@ -1428,16 +1617,48 @@ async function submitVerify(){
       tagName: verifyCurrentRow.tagName,
       date: verifyCurrentRow.date,
       shift: verifyCurrentRow.shift,
-      verifiedBy: verifierName
+      verifiedBy: verifierName,
+      editedAt: verifyCurrentRow.editedAt || '' // เวลาแก้ไขล่าสุดตอนที่เปิดดู — ถ้าพนักงานแก้หลังจากนี้ ระบบจะไม่ให้ยืนยัน
     });
     if (data.result === 'success') {
       setVerifyStatus('ok', '✓ บันทึกการตรวจสอบเรียบร้อยแล้ว');
       setTimeout(() => { closeVerifyDetail(); loadVerify(); }, 1200);
+    } else if (data.stale) {
+      setVerifyStatus('err', data.message);
+      document.getElementById('verifyReloadBtn').style.display = '';
     } else {
       setVerifyStatus('err', 'บันทึกไม่สำเร็จ: ' + (data.message || 'ไม่ทราบสาเหตุ'));
     }
   } catch (err) {
     setVerifyStatus('err', 'เชื่อมต่อไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// โหลดข้อมูลล่าสุดของรายการที่เปิดอยู่ (หลังพนักงานแก้ไขระหว่างที่หัวหน้าเปิดดู)
+async function reloadVerifyDetail_(){
+  const cur = verifyCurrentRow;
+  if (!cur) return;
+  const key = keyOf_(cur.building, cur.tagName, cur.shift);
+  const keepName = document.getElementById('verifierName').value;
+  const btn = document.getElementById('verifyReloadBtn');
+  btn.disabled = true;
+  setVerifyStatus('loading', 'กำลังโหลดข้อมูลล่าสุด...');
+  try {
+    const data = await apiGet({ date: verifyState.date });
+    if (data.result !== 'success') return setVerifyStatus('err', 'โหลดข้อมูลไม่สำเร็จ: ' + (data.message || ''));
+    verifyRowsCache = data.rows || [];
+    renderVerifyList();
+    const fresh = verifyRowsCache.find(r => keyOf_(r.building, r.tagName, r.shift) === key);
+    if (!fresh) { closeVerifyDetail(); return; }
+    openVerifyDetail(fresh.rowIndex);
+    if (!fresh.verifiedBy) {
+      document.getElementById('verifierName').value = keepName;
+      setVerifyStatus('ok', 'แสดงข้อมูลล่าสุดแล้ว กรุณาตรวจอีกครั้งก่อนกดยืนยัน');
+    }
+  } catch (err) {
+    setVerifyStatus('err', 'เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่');
   } finally {
     btn.disabled = false;
   }
